@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YEP Gala - Hệ Thống Quay Số May Mắn</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Montserrat & Playfair Display cho cảm giác Gala sang trọng -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;900&family=Playfair+Display:ital,wght@0,700;1,700&display=swap" rel="stylesheet">
+    <!-- Canvas Confetti cho hiệu ứng pháo giấy -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <!-- Tone.js cho hiệu ứng âm thanh sân khấu -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Montserrat', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif'],
+                    },
+                    colors: {
+                        gala: {
+                            dark: '#090514',
+                            purple: '#180d36',
+                            gold: '#F5D061',
+                            goldDark: '#B8860B',
+                            accent: '#FF2A85'
+                        }
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'float': 'float 6s ease-in-out infinite',
+                        'shine': 'shine 2.5s infinite linear',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-10px)' },
+                        },
+                        shine: {
+                            '0%': { backgroundPosition: '-200% center' },
+                            '100%': { backgroundPosition: '200% center' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom styling cho hiệu ứng ánh kim và ánh sáng sân khấu */
+        body {
+            background: radial-gradient(circle at 50% 0%, #2a1559 0%, #090514 75%);
+            color: #ffffff;
+            overflow-x: hidden;
+        }
+
+        .gold-text-gradient {
+            background: linear-gradient(to right, #BF953F, #FCF6BA, #B38728, #FBF5B7, #AA771C);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-size: 200% auto;
+            animation: shine 4s linear infinite;
+        }
+
+        .gold-border-glow {
+            box-shadow: 0 0 25px rgba(245, 208, 97, 0.25), inset 0 0 15px rgba(245, 208, 97, 0.15);
+            border: 2px solid rgba(245, 208, 97, 0.6);
+        }
+
+        .slot-window {
+            background: linear-gradient(180deg, rgba(9,5,20,0.95) 0%, rgba(24,13,54,0.8) 50%, rgba(9,5,20,0.95) 100%);
+            box-shadow: inset 0 10px 25px rgba(0,0,0,0.9), inset 0 -10px 25px rgba(0,0,0,0.9);
+        }
+
+        /* Thanh cuộn tinh tế */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(245, 208, 97, 0.4);
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-gala-gold selection:text-gala-dark">
+
+    <!-- Ánh sáng trang trí nền (Ambient Stage Lights) -->
+    <div class="fixed inset-0 pointer-events-none overflow-hidden z-0">
+        <div class="absolute -top-40 left-1/4 w-96 h-96 bg-purple-600/20 rounded-full blur-[120px]"></div>
+        <div class="absolute top-1/3 right-1/4 w-96 h-96 bg-amber-500/15 rounded-full blur-[120px]"></div>
+    </div>
+
+    <!-- HEADER: Thương hiệu sự kiện & Nút điều khiển BTC -->
+    <header class="relative z-10 w-full px-6 py-4 flex justify-between items-center border-b border-white/10 bg-black/20 backdrop-blur-md">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-300 to-amber-600 flex items-center justify-center shadow-lg shadow-amber-500/30">
+                <i data-lucide="sparkles" class="w-6 h-6 text-gala-dark"></i>
+            </div>
+            <div>
+                <span id="eventSubtitle" class="text-xs uppercase tracking-[0.25em] text-amber-300/80 block font-semibold">Year End Party 2026</span>
+                <h1 id="eventTitle" class="text-lg md:text-xl font-bold tracking-wider text-white">SHINE BEYOND LIMITS</h1>
+            </div>
+        </div>
+
+        <!-- Khu vực nút công cụ cho BTC (Nhỏ gọn, không làm phân tâm khán giả) -->
+        <div class="flex items-center gap-2 md:gap-3">
+            <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs text-gray-300">
+                <i data-lucide="users" class="w-4 h-4 text-amber-400"></i>
+                <span>Ứng viên: <strong id="remainingCount" class="text-white">0</strong></span>
+            </div>
+
+            <button onclick="toggleSound()" id="soundBtn" title="Bật/Tắt âm thanh" class="p-2.5 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 transition text-amber-300">
+                <i data-lucide="volume-2" id="soundIcon" class="w-5 h-5"></i>
+            </button>
+
+            <button onclick="toggleFullscreen()" title="Toàn màn hình (Trình chiếu LED)" class="p-2.5 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 transition text-gray-200">
+                <i data-lucide="maximize" class="w-5 h-5"></i>
+            </button>
+
+            <button onclick="toggleDrawer('winnersDrawer')" class="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 transition text-sm font-medium">
+                <i data-lucide="trophy" class="w-4 h-4 text-amber-400"></i>
+                <span class="hidden md:inline">Danh sách trúng giải</span>
+                <span id="winnerBadge" class="px-1.5 py-0.5 text-xs rounded-full bg-amber-500 text-gala-dark font-bold">0</span>
+            </button>
+
+            <button onclick="toggleDrawer('settingsDrawer')" class="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 transition text-sm font-medium">
+                <i data-lucide="settings" class="w-4 h-4"></i>
+                <span class="hidden md:inline">Cài đặt</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- MAIN STAGE: Khu vực trình chiếu chính -->
+    <main class="relative z-10 flex-1 flex flex-col items-center justify-center px-4 py-6 max-w-6xl mx-auto w-full">
+        
+        <!-- Bộ chọn Hạng Mục Giải Thưởng -->
+        <div class="w-full max-w-2xl mb-6 text-center">
+            <label class="text-xs uppercase tracking-[0.3em] text-amber-200/70 mb-2 block font-semibold">Đang quay hạng mục</label>
+            <div class="relative inline-block w-full sm:w-auto min-w-[340px]">
+                <select id="prizeSelector" onchange="updatePrizeDisplay()" class="w-full appearance-none bg-white/10 hover:bg-white/15 border border-amber-400/50 rounded-2xl px-6 py-3.5 pr-12 text-center text-lg md:text-2xl font-bold text-amber-300 focus:outline-none focus:ring-2 focus:ring-amber-400 cursor-pointer backdrop-blur-md transition shadow-xl">
+                    <!-- Options được render bằng JS -->
+                </select>
+                <i data-lucide="chevron-down" class="w-6 h-6 text-amber-400 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            </div>
+            <p id="prizeGiftName" class="mt-2 text-sm md:text-base text-gray-300 font-medium tracking-wide">Phần thưởng: iPhone 16 Pro Max 256GB</p>
+            
+            <!-- THANH THEO DÕI SỐ LƯỢNG GIẢI ĐÃ QUAY (Giải pháp cho 30 giải KK) -->
+            <div class="mt-3 max-w-md mx-auto bg-white/5 border border-white/10 rounded-2xl p-3 backdrop-blur-sm">
+                <div class="flex justify-between items-center text-xs md:text-sm mb-1.5">
+                    <span class="text-gray-300 font-medium">Tiến độ trao giải:</span>
+                    <span id="prizeProgressText" class="font-bold text-amber-300">0 / 30 giải (Còn lại: 30)</span>
+                </div>
+                <div class="w-full h-2.5 bg-black/50 rounded-full overflow-hidden p-0.5 border border-white/10">
+                    <div id="prizeProgressBar" class="h-full bg-gradient-to-r from-amber-500 to-yellow-300 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- KHUNG HIỂN THỊ QUAY SỐ (HERO ELEMENT) -->
+        <div class="w-full max-w-5xl relative my-2">
+            <!-- Viền trang trí góc -->
+            <div class="absolute -inset-1 bg-gradient-to-r from-amber-500 via-purple-500 to-amber-500 rounded-[2rem] blur opacity-30 animate-pulse-slow"></div>
+            
+            <div class="relative slot-window gold-border-glow rounded-[1.8rem] p-6 md:p-12 text-center overflow-hidden">
+                <!-- Dải ánh sáng chạy ngang -->
+                <div class="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-amber-300 to-transparent"></div>
+                
+                <!-- CHẾ ĐỘ QUAY 1 NGƯỜI (Mặc định) -->
+                <div id="singleSlotView">
+                    <div id="displayCode" class="inline-block px-4 py-1 rounded-full bg-amber-400/10 border border-amber-400/30 text-amber-300 text-sm md:text-lg font-bold tracking-[0.2em] uppercase mb-4">
+                        SẴN SÀNG TỎA SÁNG (190 NHÂN VIÊN)
+                    </div>
+
+                    <div class="min-h-[90px] md:min-h-[120px] flex items-center justify-center">
+                        <h2 id="displayName" class="text-4xl sm:text-6xl md:text-7xl font-black tracking-tight gold-text-gradient uppercase leading-tight select-none">
+                            LUCKY DRAW
+                        </h2>
+                    </div>
+
+                    <p id="displayDept" class="mt-3 text-base md:text-xl text-gray-400 font-medium tracking-wider">
+                        Tự động chốt kết quả sau 3 giây quay
+                    </p>
+                </div>
+
+                <!-- CHẾ ĐỘ QUAY NHANH NHIỀU NGƯỜI CÙNG LÚC (30 giải Khuyến khích) -->
+                <div id="batchSlotView" class="hidden">
+                    <div id="batchHeaderBadge" class="inline-block px-4 py-1 rounded-full bg-amber-400/10 border border-amber-400/30 text-amber-300 text-xs md:text-sm font-bold tracking-[0.2em] uppercase mb-3">
+                        QUAY NHANH 30 MAY MẮN CÙNG LÚC
+                    </div>
+                    <div id="batchGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-6 gap-2 my-1 max-h-[52vh] overflow-y-auto pr-1">
+                        <!-- Các ô quay số sẽ được render tự động -->
+                    </div>
+                </div>
+
+                <div class="absolute bottom-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-amber-300 to-transparent"></div>
+            </div>
+        </div>
+
+        <!-- NÚT HÀNH ĐỘNG CHÍNH (CTA) & CHỌN CHẾ ĐỘ QUAY -->
+        <div class="mt-6 flex flex-col items-center gap-4">
+            <!-- Chuyển đổi chế độ quay 1 người / Quay hết số giải còn lại (30 người) -->
+            <div class="inline-flex p-1 rounded-xl bg-white/5 border border-white/10 text-xs font-semibold">
+                <button type="button" onclick="setSpinMode('single')" id="modeSingleBtn" class="px-4 py-2 rounded-lg bg-amber-500 text-gala-dark font-bold transition">
+                    Quay từng người (1)
+                </button>
+                <button type="button" onclick="setSpinMode('all')" id="modeAllBtn" class="px-4 py-2 rounded-lg text-gray-300 hover:text-white transition">
+                    Quay 1 lần tất cả (<span id="modeAllCountText">30</span> người)
+                </button>
+            </div>
+
+            <button id="spinBtn" onclick="startAutoSpin()" class="group relative px-12 py-5 rounded-full bg-gradient-to-b from-amber-300 via-amber-500 to-amber-600 text-gala-dark font-black text-xl md:text-2xl tracking-widest uppercase shadow-[0_0_40px_rgba(245,158,11,0.5)] hover:shadow-[0_0_60px_rgba(245,158,11,0.8)] hover:scale-105 active:scale-95 transition-all duration-200 flex items-center gap-3 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100">
+                <i data-lucide="sparkles" id="spinBtnIcon" class="w-7 h-7"></i>
+                <span id="spinBtnText">QUAY SỐ NGAY (3S)</span>
+            </button>
+            <span class="text-xs text-gray-400">Nhấn nút hoặc phím <kbd class="px-2 py-0.5 bg-white/10 rounded text-gray-200 font-mono">SPACE</kbd> — Hệ thống tự động chạy 3 giây và công bố</span>
+        </div>
+
+    </main>
+
+    <!-- FOOTER: Danh sách người vừa trúng gần nhất (Ticker) -->
+    <footer class="relative z-10 w-full px-6 py-3 bg-black/40 border-t border-white/10 backdrop-blur-md flex flex-col sm:flex-row items-center justify-between gap-2 text-xs md:text-sm">
+        <div class="flex items-center gap-2 text-amber-400 font-semibold shrink-0">
+            <i data-lucide="crown" class="w-4 h-4"></i>
+            <span>VINH DANH GẦN NHẤT:</span>
+        </div>
+        <div id="recentWinnerTicker" class="text-gray-300 truncate max-w-2xl text-center sm:text-left">
+            Chưa có người trúng giải. Chúc tất cả thành viên may mắn!
+        </div>
+        <div class="text-gray-500 text-xs hidden lg:block">
+            Designed for YEP Stage Experience
+        </div>
+    </footer>
+
+    <!-- =================================================================== -->
+    <!-- MODAL VINH DANH NGƯỜI TRÚNG GIẢI (Hỗ trợ cả 1 người & 30 người)    -->
+    <!-- =================================================================== -->
+    <div id="winnerModal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 md:p-4 bg-black/85 backdrop-blur-lg transition-opacity">
+        <div class="relative w-full max-w-6xl bg-gradient-to-b from-[#23124d] to-[#0f0724] border-2 border-amber-400 rounded-3xl p-5 md:p-8 text-center shadow-[0_0_80px_rgba(245,208,97,0.4)] transform scale-95 transition-transform max-h-[92vh] flex flex-col" id="winnerModalCard">
+            
+            <div class="w-12 h-12 mx-auto mb-2 rounded-full bg-gradient-to-tr from-amber-500 to-yellow-200 flex items-center justify-center shadow-lg shadow-amber-500/40 animate-bounce shrink-0">
+                <i data-lucide="trophy" class="w-6 h-6 text-gala-dark"></i>
+            </div>
+
+            <p class="text-xs uppercase tracking-[0.3em] text-amber-300 font-bold mb-0.5 shrink-0">Chúc Mừng Chủ Nhân</p>
+            <h3 id="modalPrizeName" class="text-base md:text-xl font-bold text-white mb-4 shrink-0">GIẢI KHUYẾN KHÍCH</h3>
+
+            <!-- Container hiển thị 1 hoặc 30 người trúng (có cuộn mượt nếu danh sách dài) -->
+            <div id="modalWinnersList" class="mb-4 overflow-y-auto flex-1 pr-1">
+                <!-- Render bằng JS -->
+            </div>
+
+            <div class="flex flex-wrap justify-center gap-3 shrink-0 pt-2 border-t border-white/10">
+                <button onclick="discardWinner()" class="px-5 py-2.5 rounded-xl bg-white/10 hover:bg-red-500/20 border border-white/20 hover:border-red-400 text-gray-300 hover:text-red-200 text-sm font-semibold transition flex items-center gap-2">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    Hủy lượt này
+                </button>
+                <button onclick="confirmWinner()" class="px-8 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-amber-600 text-gala-dark font-bold text-base shadow-lg hover:brightness-110 transition flex items-center gap-2">
+                    <i data-lucide="check-circle" class="w-5 h-5"></i>
+                    Xác nhận & Lưu kết quả (<span id="confirmCountBadge">30</span>)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- DRAWER CÀI ĐẶT DÀNH CHO BAN TỔ CHỨC (Ẩn khỏi sân khấu chính)        -->
+    <!-- =================================================================== -->
+    <div id="settingsDrawer" class="fixed inset-0 z-40 hidden bg-black/60 backdrop-blur-sm justify-end">
+        <div class="w-full max-w-lg bg-[#120929] border-l border-white/15 h-full flex flex-col shadow-2xl">
+            <div class="p-6 border-b border-white/10 flex justify-between items-center">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="sliders" class="w-5 h-5 text-amber-400"></i>
+                    <h3 class="text-lg font-bold text-white">Cấu Hình Sự Kiện & Dữ Liệu</h3>
+                </div>
+                <button onclick="toggleDrawer('settingsDrawer')" class="p-2 rounded-lg hover:bg-white/10 text-gray-400 hover:text-white">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="p-6 overflow-y-auto flex-1 space-y-6">
+                <!-- 1. Thông tin sự kiện -->
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-amber-300 mb-2">Tên Sự Kiện Hiển Thị</label>
+                    <div class="grid grid-cols-1 gap-3">
+                        <input type="text" id="inputEventSub" value="Year End Party 2026" placeholder="Dòng phụ (VD: Year End Party 2026)" class="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-2.5 text-sm text-white focus:border-amber-400 focus:outline-none">
+                        <input type="text" id="inputEventTitle" value="SHINE BEYOND LIMITS" placeholder="Chủ đề chính" class="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-2.5 text-sm text-white focus:border-amber-400 focus:outline-none">
+                    </div>
+                </div>
+
+                <!-- 2. Cấu hình cơ cấu giải thưởng -->
+                <div>
+                    <div class="flex justify-between items-center mb-2">
+                        <label class="text-xs font-bold uppercase tracking-wider text-amber-300">Cơ Cấu Giải Thưởng & Số Lượng</label>
+                        <button onclick="addPrizeRow()" class="text-xs text-amber-400 hover:underline flex items-center gap-1">
+                            <i data-lucide="plus" class="w-3.5 h-3.5"></i> Thêm giải
+                        </button>
+                    </div>
+                    <p class="text-[11px] text-gray-400 mb-2">Nhập số lượng giải (VD: 30) để hệ thống tự động đếm tiến độ.</p>
+                    <div id="prizeConfigList" class="space-y-2">
+                        <!-- Render bằng JS -->
+                    </div>
+                </div>
+
+                <!-- 3. Danh sách nhân viên tham gia -->
+                <div>
+                    <div class="flex justify-between items-center mb-1">
+                        <label class="text-xs font-bold uppercase tracking-wider text-amber-300">Danh Sách Nhân Viên (190 NV)</label>
+                        <button onclick="loadSampleData()" class="text-xs text-amber-400 hover:underline">Tạo mẫu 190 NV</button>
+                    </div>
+                    <p class="text-xs text-gray-400 mb-2">Copy trực tiếp 3 cột từ Excel (<code class="text-amber-200">Mã NV - Họ Tên - Phòng ban</code>) dán vào đây.</p>
+                    <textarea id="participantsInput" rows="8" class="w-full bg-white/5 border border-white/15 rounded-xl p-3 text-xs font-mono text-gray-200 focus:border-amber-400 focus:outline-none leading-relaxed" placeholder="NV001 - Nguyễn Văn A - Kinh Doanh&#10;NV002 - Trần Thị B - Marketing"></textarea>
+                </div>
+
+                <!-- Tùy chọn luật chơi -->
+                <div class="flex items-center justify-between p-3.5 rounded-xl bg-white/5 border border-white/10">
+                    <div>
+                        <div class="text-sm font-semibold text-white">Loại trừ người đã trúng</div>
+                        <div class="text-xs text-gray-400">Mỗi nhân viên chỉ được trúng tối đa 1 giải</div>
+                    </div>
+                    <input type="checkbox" id="excludeWinnersCheck" checked class="w-5 h-5 accent-amber-500 rounded cursor-pointer">
+                </div>
+            </div>
+
+            <div class="p-5 border-t border-white/10 bg-black/30 flex justify-between gap-3">
+                <button onclick="resetAllData()" class="px-4 py-2.5 rounded-xl border border-red-500/40 text-red-400 hover:bg-red-500/10 text-xs font-semibold transition">
+                    Reset lịch sử quay
+                </button>
+                <button onclick="saveSettings()" class="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-gala-dark font-bold text-sm transition shadow-lg">
+                    Lưu & Áp Dụng Lên Sân Khấu
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- DRAWER DANH SÁCH NGƯỜI TRÚNG GIẢI                                   -->
+    <!-- =================================================================== -->
+    <div id="winnersDrawer" class="fixed inset-0 z-40 hidden bg-black/60 backdrop-blur-sm justify-end">
+        <div class="w-full max-w-md bg-[#120929] border-l border-white/15 h-full flex flex-col shadow-2xl">
+            <div class="p-6 border-b border-white/10 flex justify-between items-center">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="award" class="w-5 h-5 text-amber-400"></i>
+                    <h3 class="text-lg font-bold text-white">Bảng Vàng Trúng Giải</h3>
+                </div>
+                <button onclick="toggleDrawer('winnersDrawer')" class="p-2 rounded-lg hover:bg-white/10 text-gray-400 hover:text-white">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div id="winnersListContainer" class="p-6 overflow-y-auto flex-1 space-y-3">
+                <!-- Danh sách người trúng được render tại đây -->
+            </div>
+
+            <div class="p-5 border-t border-white/10 bg-black/30">
+                <button onclick="exportWinnersCSV()" class="w-full py-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-semibold text-sm flex items-center justify-center gap-2 transition">
+                    <i data-lucide="download" class="w-4 h-4 text-amber-400"></i>
+                    Xuất file Excel / CSV kết quả
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification Toast (Thay thế cho alert) -->
+    <div id="toast" class="fixed bottom-16 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-full bg-amber-500 text-gala-dark font-bold text-sm shadow-2xl opacity-0 pointer-events-none transition-all duration-300">
+        Thông báo
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. STATE MANAGEMENT (Quản lý trạng thái ứng dụng)
+        // =========================================================================
+        let participants = [];
+        let winners = [];
+        // Cấu hình sẵn 30 Giải Khuyến Khích + các giải chính
+        let prizes = [
+            { id: 'p_kk', name: 'GIẢI KHUYẾN KHÍCH', gift: 'Phiếu mua sắm 500.000đ', total: 30 },
+            { id: 'p3', name: 'GIẢI BA', gift: 'Tai nghe Apple AirPods Pro 2', total: 3 },
+            { id: 'p2', name: 'GIẢI NHÌ', gift: 'Apple Watch Series 10 GPS', total: 2 },
+            { id: 'p1', name: 'GIẢI NHẤT', gift: 'iPad Air M2 11-inch Wi-Fi', total: 1 },
+            { id: 'pdb', name: 'GIẢI ĐẶC BIỆT', gift: 'iPhone 16 Pro Max 256GB', total: 1 }
+        ];
+
+        let isSpinning = false;
+        let currentBatchCandidates = [];
+        let spinMode = 'single'; // 'single' = Quay 1 người, 'all' = Quay 1 lần đủ số giải còn lại (VD: 30 người)
+        let soundEnabled = true;
+        let synth = null;
+
+        // Hàm tạo danh sách mẫu đủ 190 nhân viên để test thực tế
+        function generate190SampleEmployees() {
+            const ho = ['Nguyễn', 'Trần', 'Lê', 'Phạm', 'Hoàng', 'Huỳnh', 'Phan', 'Vũ', 'Võ', 'Đặng', 'Bùi', 'Đỗ', 'Hồ', 'Ngô', 'Dương'];
+            const dem = ['Minh', 'Hoàng', 'Thanh', 'Quốc', 'Ngọc', 'Anh', 'Đức', 'Phương', 'Gia', 'Tuấn', 'Khánh', 'Thảo', 'Xuân', 'Bảo', 'Hữu'];
+            const ten = ['Nam', 'Thư', 'Bảo', 'Hằng', 'Thịnh', 'Mai', 'Kiệt', 'Linh', 'Huy', 'Châu', 'Trường', 'Vy', 'Tuấn', 'Huyền', 'Quân', 'Trang', 'Dũng', 'Hà', 'Sơn', 'Nhi'];
+            const depts = ['Kinh Doanh', 'Marketing', 'Công Nghệ Thông Tin', 'Product Design', 'Nhân Sự', 'Tài Chính Kế Toán', 'Vận Hành', 'Chăm Sóc Khách Hàng'];
+            
+            let list = [];
+            for (let i = 1; i <= 190; i++) {
+                const code = `NV${String(i).padStart(3, '0')}`;
+                const fullName = `${ho[i % ho.length]} ${dem[(i * 3) % dem.length]} ${ten[(i * 7) % ten.length]}`;
+                const dept = depts[i % depts.length];
+                list.push(`${code} - ${fullName} - ${dept}`);
+            }
+            return list.join('\n');
+        }
+
+        // =========================================================================
+        // 2. AUDIO ENGINE (Tạo âm thanh hồi hộp & chiến thắng bằng Tone.js)
+        // =========================================================================
+        function initAudio() {
+            if (!synth && typeof Tone !== 'undefined') {
+                synth = new Tone.PolySynth(Tone.Synth).toDestination();
+                synth.volume.value = -8;
+            }
+        }
+
+        function playTickSound() {
+            if (!soundEnabled || typeof Tone === 'undefined') return;
+            try {
+                if (Tone.context.state !== 'running') Tone.start();
+                initAudio();
+                const notes = ['C5', 'D5', 'E5', 'G5', 'A5'];
+                const randomNote = notes[Math.floor(Math.random() * notes.length)];
+                synth.triggerAttackRelease(randomNote, '32n');
+            } catch (e) {}
+        }
+
+        function playWinFanfare() {
+            if (!soundEnabled || typeof Tone === 'undefined') return;
+            try {
+                if (Tone.context.state !== 'running') Tone.start();
+                initAudio();
+                const now = Tone.now();
+                synth.triggerAttackRelease(['C4', 'E4', 'G4', 'C5'], '8n', now);
+                synth.triggerAttackRelease(['D4', 'F#4', 'A4', 'D5'], '8n', now + 0.15);
+                synth.triggerAttackRelease(['E4', 'G#4', 'B4', 'E5'], '4n', now + 0.3);
+                synth.triggerAttackRelease(['C5', 'E5', 'G5', 'C6'], '2n', now + 0.5);
+            } catch (e) {}
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const icon = document.getElementById('soundIcon');
+            icon.setAttribute('data-lucide', soundEnabled ? 'volume-2' : 'volume-x');
+            lucide.createIcons();
+            showToast(soundEnabled ? 'Đã bật âm thanh sân khấu' : 'Đã tắt âm thanh');
+        }
+
+        // =========================================================================
+        // 3. LOGIC QUAY SỐ TỰ ĐỘNG 3 GIÂY & CHẾ ĐỘ QUAY 30 NGƯỜI / LẦN
+        // =========================================================================
+        function setSpinMode(mode) {
+            if (isSpinning) return;
+            spinMode = mode;
+            const btnSingle = document.getElementById('modeSingleBtn');
+            const btnAll = document.getElementById('modeAllBtn');
+            const singleView = document.getElementById('singleSlotView');
+            const batchView = document.getElementById('batchSlotView');
+            const { remaining } = getCurrentPrizeStats();
+
+            if (mode === 'single') {
+                btnSingle.className = 'px-4 py-2 rounded-lg bg-amber-500 text-gala-dark font-bold transition';
+                btnAll.className = 'px-4 py-2 rounded-lg text-gray-300 hover:text-white transition';
+                singleView.classList.remove('hidden');
+                batchView.classList.add('hidden');
+            } else {
+                btnAll.className = 'px-4 py-2 rounded-lg bg-amber-500 text-gala-dark font-bold transition';
+                btnSingle.className = 'px-4 py-2 rounded-lg text-gray-300 hover:text-white transition';
+                singleView.classList.add('hidden');
+                batchView.classList.remove('hidden');
+                const countToRender = Math.max(1, remaining);
+                document.getElementById('batchHeaderBadge').textContent = `QUAY NHANH ${countToRender} MAY MẮN CÙNG LÚC`;
+                renderEmptyBatchCards(countToRender);
+            }
+        }
+
+        function renderEmptyBatchCards(count) {
+            const grid = document.getElementById('batchGrid');
+            // Điều chỉnh kích thước thẻ thông minh: nếu >= 15 người (như 30 giải KK) thì làm thẻ compact gọn gàng để hiển thị hết trên màn hình LED
+            const isCompact = count >= 15;
+            grid.className = isCompact
+                ? 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-6 gap-2 my-1 max-h-[52vh] overflow-y-auto pr-1'
+                : 'grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 my-2';
+
+            let html = '';
+            for (let i = 0; i < count; i++) {
+                html += `
+                    <div class="${isCompact ? 'p-2.5 rounded-xl min-h-[76px]' : 'p-4 rounded-2xl min-h-[115px]'} bg-black/50 border border-amber-400/30 flex flex-col justify-center items-center">
+                        <span class="text-[11px] font-bold text-amber-400 tracking-wider mb-0.5" id="batchCode_${i}">#${i + 1}</span>
+                        <div class="${isCompact ? 'text-xs md:text-sm' : 'text-base md:text-lg'} font-black text-white uppercase leading-tight line-clamp-1" id="batchName_${i}">CHỜ QUAY</div>
+                        <span class="text-[10px] text-gray-400 mt-0.5 truncate max-w-full" id="batchDept_${i}">Sẵn sàng</span>
+                    </div>
+                `;
+            }
+            grid.innerHTML = html;
+        }
+
+        function getEligibleParticipants() {
+            const excludeWinners = document.getElementById('excludeWinnersCheck').checked;
+            if (!excludeWinners) return participants;
+            const winnerCodes = new Set(winners.map(w => w.code));
+            return participants.filter(p => !winnerCodes.has(p.code));
+        }
+
+        function getCurrentPrizeStats() {
+            const prizeSelect = document.getElementById('prizeSelector');
+            const selectedPrize = prizes.find(p => p.id === prizeSelect.value) || prizes[0];
+            const wonCount = winners.filter(w => w.prizeId === selectedPrize.id).length;
+            const total = selectedPrize.total || 1;
+            const remaining = Math.max(0, total - wonCount);
+            return { selectedPrize, wonCount, total, remaining };
+        }
+
+        function startAutoSpin() {
+            if (isSpinning) return;
+
+            const { selectedPrize, remaining } = getCurrentPrizeStats();
+            if (remaining <= 0) {
+                showToast(`Hạng mục "${selectedPrize.name}" đã quay đủ số lượng!`);
+                return;
+            }
+
+            const eligible = getEligibleParticipants();
+            if (eligible.length === 0) {
+                showToast('Không còn ứng viên nào trong danh sách quay!');
+                return;
+            }
+
+            // Số người sẽ quay trong lượt này: 'single' = 1 người, 'all' = toàn bộ số giải còn lại (VD: 30 người)
+            const targetCount = spinMode === 'all' ? remaining : 1;
+            const actualCount = Math.min(targetCount, remaining, eligible.length);
+            if (spinMode === 'all') {
+                document.getElementById('batchHeaderBadge').textContent = `ĐANG QUAY ${actualCount} MAY MẮN CÙNG LÚC`;
+                renderEmptyBatchCards(actualCount);
+            }
+
+            isSpinning = true;
+            const btn = document.getElementById('spinBtn');
+            const btnText = document.getElementById('spinBtnText');
+            btn.disabled = true;
+
+            // Hiệu ứng chạy tự động 3 giây (3000ms) với nhịp giảm tốc ở giây cuối
+            const duration = 3000;
+            const startTime = Date.now();
+
+            function spinStep() {
+                const elapsed = Date.now() - startTime;
+                
+                // Chọn ngẫu nhiên không trùng lặp cho lượt hiện tại
+                const shuffled = [...eligible].sort(() => 0.5 - Math.random());
+                currentBatchCandidates = shuffled.slice(0, actualCount);
+
+                if (spinMode === 'single') {
+                    const c = currentBatchCandidates[0];
+                    document.getElementById('displayCode').textContent = c.code;
+                    document.getElementById('displayName').textContent = c.name;
+                    document.getElementById('displayDept').textContent = c.dept || 'Thành viên YEP';
+                } else {
+                    currentBatchCandidates.forEach((c, idx) => {
+                        const codeEl = document.getElementById(`batchCode_${idx}`);
+                        const nameEl = document.getElementById(`batchName_${idx}`);
+                        const deptEl = document.getElementById(`batchDept_${idx}`);
+                        if (codeEl) codeEl.textContent = c.code;
+                        if (nameEl) nameEl.textContent = c.name;
+                        if (deptEl) deptEl.textContent = c.dept || 'Thành viên';
+                    });
+                }
+
+                playTickSound();
+
+                // Đếm ngược hiển thị trên nút bấm
+                const secLeft = Math.ceil((duration - elapsed) / 1000);
+                btnText.textContent = `ĐANG QUAY... (${secLeft}S)`;
+
+                if (elapsed < duration) {
+                    // Càng về cuối (sau 2s) tốc độ nhảy số càng chậm lại tạo kịch tính
+                    const progress = elapsed / duration;
+                    const nextDelay = progress < 0.7 ? 50 : 50 + Math.pow((progress - 0.7) / 0.3, 2) * 220;
+                    setTimeout(spinStep, nextDelay);
+                } else {
+                    finishAutoSpin();
+                }
+            }
+
+            spinStep();
+        }
+
+        function finishAutoSpin() {
+            isSpinning = false;
+            const btn = document.getElementById('spinBtn');
+            const btnText = document.getElementById('spinBtnText');
+            btn.disabled = false;
+            btnText.textContent = 'QUAY SỐ NGAY (3S)';
+
+            triggerConfetti();
+            playWinFanfare();
+            openWinnerModal();
+        }
+
+        function openWinnerModal() {
+            if (!currentBatchCandidates || currentBatchCandidates.length === 0) return;
+            const { selectedPrize } = getCurrentPrizeStats();
+
+            document.getElementById('modalPrizeName').textContent = `${selectedPrize.name} - ${selectedPrize.gift}`;
+            document.getElementById('confirmCountBadge').textContent = currentBatchCandidates.length;
+            
+            const listContainer = document.getElementById('modalWinnersList');
+            if (currentBatchCandidates.length === 1) {
+                const w = currentBatchCandidates[0];
+                listContainer.innerHTML = `
+                    <div class="py-6 px-4 rounded-2xl bg-black/40 border border-amber-400/30">
+                        <div class="text-amber-400 font-bold tracking-widest text-base md:text-lg mb-1">${w.code}</div>
+                        <div class="text-3xl sm:text-5xl font-black gold-text-gradient uppercase mb-2">${w.name}</div>
+                        <div class="text-gray-300 text-sm md:text-base">${w.dept || ''}</div>
+                    </div>
+                `;
+            } else {
+                const isLargeBatch = currentBatchCandidates.length >= 15;
+                listContainer.innerHTML = `
+                    <div class="${isLargeBatch ? 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2' : 'grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3'} text-left">
+                        ${currentBatchCandidates.map((w, i) => `
+                            <div class="${isLargeBatch ? 'p-2.5 rounded-xl' : 'p-4 rounded-2xl'} bg-black/50 border border-amber-400/40 flex items-center justify-between gap-1.5">
+                                <div class="min-w-0">
+                                    <span class="text-[11px] font-bold text-amber-400 block">${w.code}</span>
+                                    <h4 class="${isLargeBatch ? 'text-xs md:text-sm' : 'text-base md:text-lg'} font-black text-white uppercase truncate" title="${w.name}">${w.name}</h4>
+                                    <span class="text-[10px] text-gray-400 block truncate">${w.dept || ''}</span>
+                                </div>
+                                <button onclick="removeSingleFromBatch(${i})" title="Loại người này nếu vắng mặt" class="p-1 rounded-lg bg-white/5 hover:bg-red-500/20 text-gray-400 hover:text-red-300 text-xs shrink-0">
+                                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                        `).join('')}
+                    </div>
+                    <p class="text-xs text-gray-400 mt-3">* Nếu có ai vắng mặt, bạn có thể bấm dấu (X) ở thẻ của người đó trước khi xác nhận.</p>
+                `;
+                lucide.createIcons();
+            }
+
+            const modal = document.getElementById('winnerModal');
+            const card = document.getElementById('winnerModalCard');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => {
+                card.classList.remove('scale-95');
+                card.classList.add('scale-100');
+            }, 10);
+        }
+
+        function removeSingleFromBatch(index) {
+            currentBatchCandidates.splice(index, 1);
+            if (currentBatchCandidates.length === 0) {
+                discardWinner();
+            } else {
+                openWinnerModal();
+            }
+        }
+
+        function closeWinnerModal() {
+            const modal = document.getElementById('winnerModal');
+            const card = document.getElementById('winnerModalCard');
+            card.classList.remove('scale-100');
+            card.classList.add('scale-95');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }, 150);
+        }
+
+        function confirmWinner() {
+            if (!currentBatchCandidates || currentBatchCandidates.length === 0) return;
+            const { selectedPrize } = getCurrentPrizeStats();
+            const timeStr = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+
+            currentBatchCandidates.forEach(candidate => {
+                winners.unshift({
+                    ...candidate,
+                    prizeId: selectedPrize.id,
+                    prizeName: selectedPrize.name,
+                    gift: selectedPrize.gift,
+                    timestamp: timeStr
+                });
+            });
+
+            saveToLocalStorage();
+            updateCounts();
+            updatePrizeDisplay();
+            renderWinnersList();
+            updateTicker();
+            closeWinnerModal();
+            showToast(`Đã lưu ${currentBatchCandidates.length} người trúng ${selectedPrize.name}!`);
+        }
+
+        function discardWinner() {
+            currentBatchCandidates = [];
+            closeWinnerModal();
+            showToast('Đã hủy lượt quay này. Sẵn sàng quay lại!');
+        }
+
+        function triggerConfetti() {
+            if (typeof confetti === 'undefined') return;
+            const duration = 3 * 1000;
+            const end = Date.now() + duration;
+
+            (function frame() {
+                confetti({
+                    particleCount: 6,
+                    angle: 60,
+                    spread: 65,
+                    origin: { x: 0, y: 0.7 },
+                    colors: ['#F5D061', '#FF2A85', '#FFFFFF', '#A855F7']
+                });
+                confetti({
+                    particleCount: 6,
+                    angle: 120,
+                    spread: 65,
+                    origin: { x: 1, y: 0.7 },
+                    colors: ['#F5D061', '#FF2A85', '#FFFFFF', '#A855F7']
+                });
+
+                if (Date.now() < end) {
+                    requestAnimationFrame(frame);
+                }
+            }());
+        }
+
+        // Hỗ trợ phím Spacebar để MC/BTC thao tác nhanh
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                const activeTag = document.activeElement.tagName.toLowerCase();
+                const isModalOpen = !document.getElementById('winnerModal').classList.contains('hidden');
+                const isSettingsOpen = !document.getElementById('settingsDrawer').classList.contains('hidden');
+                
+                if (activeTag === 'input' || activeTag === 'textarea' || isModalOpen || isSettingsOpen) return;
+                
+                e.preventDefault();
+                startAutoSpin();
+            }
+        });
+
+        // =========================================================================
+        // 4. QUẢN LÝ DỮ LIỆU & CÀI ĐẶT BTC
+        // =========================================================================
+        function parseParticipants(rawText) {
+            const lines = rawText.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+            return lines.map((line, index) => {
+                // Hỗ trợ tách bằng dấu gạch ngang (-), tab (copy từ Excel), hoặc dấu phẩy
+                let parts = line.includes('\t') ? line.split('\t') : line.split('-');
+                parts = parts.map(p => p.trim());
+                
+                if (parts.length >= 3) {
+                    return { code: parts[0], name: parts[1], dept: parts.slice(2).join(' - ') };
+                } else if (parts.length === 2) {
+                    return { code: parts[0], name: parts[1], dept: '' };
+                } else {
+                    return { code: `MS${String(index + 1).padStart(3, '0')}`, name: parts[0], dept: '' };
+                }
+            });
+        }
+
+        function loadSampleData() {
+            document.getElementById('participantsInput').value = generate190SampleEmployees();
+            showToast('Đã tạo danh sách mẫu 190 nhân viên');
+        }
+
+        function renderPrizeSelector() {
+            const select = document.getElementById('prizeSelector');
+            select.innerHTML = prizes.map(p => `<option value="${p.id}" class="bg-[#180d36] text-white">${p.name} (${p.total} giải)</option>`).join('');
+            updatePrizeDisplay();
+        }
+
+        function updatePrizeDisplay() {
+            const { selectedPrize, wonCount, total, remaining } = getCurrentPrizeStats();
+            if (!selectedPrize) return;
+
+            document.getElementById('prizeGiftName').textContent = `Phần thưởng: ${selectedPrize.gift}`;
+            document.getElementById('modeAllCountText').textContent = remaining > 0 ? remaining : total;
+            
+            // Cập nhật thanh tiến độ số lượng giải (30 giải KK)
+            const progressText = document.getElementById('prizeProgressText');
+            const progressBar = document.getElementById('prizeProgressBar');
+            const spinBtn = document.getElementById('spinBtn');
+            const spinBtnText = document.getElementById('spinBtnText');
+
+            const percent = Math.min(100, Math.round((wonCount / total) * 100));
+            progressBar.style.width = `${percent}%`;
+
+            if (remaining === 0) {
+                progressText.innerHTML = `<span class="text-emerald-400">✓ ĐÃ HOÀN THÀNH (${wonCount}/${total} giải)</span>`;
+                spinBtn.disabled = true;
+                spinBtnText.textContent = 'ĐÃ ĐỦ SỐ LƯỢNG GIẢI';
+            } else {
+                progressText.textContent = `Đã trao: ${wonCount} / ${total} giải (Còn lại: ${remaining})`;
+                if (!isSpinning) {
+                    spinBtn.disabled = false;
+                    spinBtnText.textContent = 'QUAY SỐ NGAY (3S)';
+                }
+            }
+
+            // Tự động bật chế độ quay 1 lần ra 30 người nếu giải có từ 10 suất trở lên (như Giải Khuyến Khích)
+            if (total >= 10 && remaining > 1) {
+                setSpinMode('all');
+            } else {
+                setSpinMode('single');
+            }
+        }
+
+        function renderPrizeConfigInputs() {
+            const container = document.getElementById('prizeConfigList');
+            container.innerHTML = prizes.map((p, idx) => `
+                <div class="flex gap-1.5 items-center">
+                    <input type="text" data-prize-name="${idx}" value="${p.name}" placeholder="Tên giải" class="w-1/3 bg-white/5 border border-white/15 rounded-lg px-2.5 py-2 text-xs text-amber-300 font-semibold">
+                    <input type="number" min="1" max="500" data-prize-total="${idx}" value="${p.total || 1}" title="Số lượng giải" class="w-16 bg-white/5 border border-white/15 rounded-lg px-2 py-2 text-xs text-center text-white font-bold">
+                    <input type="text" data-prize-gift="${idx}" value="${p.gift}" placeholder="Quà tặng" class="flex-1 bg-white/5 border border-white/15 rounded-lg px-2.5 py-2 text-xs text-white">
+                    <button onclick="removePrizeRow(${idx})" class="p-1.5 text-gray-400 hover:text-red-400" title="Xóa giải">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function addPrizeRow() {
+            prizes.push({ id: 'p_' + Date.now(), name: 'GIẢI PHỤ', total: 5, gift: 'Voucher 500.000đ' });
+            renderPrizeConfigInputs();
+        }
+
+        function removePrizeRow(index) {
+            if (prizes.length <= 1) {
+                showToast('Cần ít nhất 1 hạng mục giải thưởng!');
+                return;
+            }
+            prizes.splice(index, 1);
+            renderPrizeConfigInputs();
+        }
+
+        function saveSettings() {
+            // 1. Lưu tên sự kiện
+            const sub = document.getElementById('inputEventSub').value.trim();
+            const title = document.getElementById('inputEventTitle').value.trim();
+            if (sub) document.getElementById('eventSubtitle').textContent = sub;
+            if (title) document.getElementById('eventTitle').textContent = title;
+
+            // 2. Lưu danh sách giải & số lượng
+            const nameInputs = document.querySelectorAll('[data-prize-name]');
+            const totalInputs = document.querySelectorAll('[data-prize-total]');
+            const giftInputs = document.querySelectorAll('[data-prize-gift]');
+            const updatedPrizes = [];
+            nameInputs.forEach((inp, i) => {
+                if (inp.value.trim()) {
+                    updatedPrizes.push({
+                        id: prizes[i]?.id || 'p_' + i,
+                        name: inp.value.trim(),
+                        total: Math.max(1, parseInt(totalInputs[i].value) || 1),
+                        gift: giftInputs[i].value.trim()
+                    });
+                }
+            });
+            if (updatedPrizes.length > 0) prizes = updatedPrizes;
+
+            // 3. Lưu danh sách nhân viên
+            const rawText = document.getElementById('participantsInput').value;
+            participants = parseParticipants(rawText);
+
+            saveToLocalStorage();
+            renderPrizeSelector();
+            updateCounts();
+            toggleDrawer('settingsDrawer');
+            showToast(`Đã cập nhật ${participants.length} nhân viên lên hệ thống!`);
+        }
+
+        function updateCounts() {
+            const eligible = getEligibleParticipants();
+            document.getElementById('remainingCount').textContent = eligible.length;
+            document.getElementById('winnerBadge').textContent = winners.length;
+        }
+
+        function updateTicker() {
+            const ticker = document.getElementById('recentWinnerTicker');
+            if (winners.length === 0) {
+                ticker.textContent = 'Chưa có người trúng giải. Chúc tất cả thành viên may mắn!';
+                return;
+            }
+            const latest = winners.slice(0, 3).map(w => `🏆 ${w.name} (${w.code}) - ${w.prizeName}`).join('   •   ');
+            ticker.textContent = latest;
+        }
+
+        function renderWinnersList() {
+            const container = document.getElementById('winnersListContainer');
+            if (winners.length === 0) {
+                container.innerHTML = `<div class="text-center py-12 text-gray-500 text-sm">Chưa có ai trúng giải.<br>Hãy bắt đầu vòng quay đầu tiên!</div>`;
+                return;
+            }
+
+            container.innerHTML = winners.map((w, idx) => `
+                <div class="p-4 rounded-2xl bg-white/5 border border-amber-400/20 flex justify-between items-center">
+                    <div>
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-amber-400 block">${w.prizeName}</span>
+                        <h4 class="text-base font-bold text-white">${w.name} <span class="text-xs font-normal text-gray-400">(${w.code})</span></h4>
+                        <p class="text-xs text-gray-400">${w.dept || 'Thành viên'} • ${w.gift}</p>
+                    </div>
+                    <span class="text-xs text-gray-500 font-mono">${w.timestamp}</span>
+                </div>
+            `).join('');
+        }
+
+        function exportWinnersCSV() {
+            if (winners.length === 0) {
+                showToast('Chưa có dữ liệu người trúng giải để xuất!');
+                return;
+            }
+            let csvContent = "\uFEFFSTT,Giải Thưởng,Quà Tặng,Mã NV,Họ và Tên,Phòng Ban,Thời Gian\n";
+            winners.forEach((w, index) => {
+                csvContent += `${index + 1},"${w.prizeName}","${w.gift}","${w.code}","${w.name}","${w.dept}","${w.timestamp}"\n`;
+            });
+
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.setAttribute("href", url);
+            link.setAttribute("download", `Ket_Qua_Lucky_Draw_YEP_${new Date().toISOString().slice(0,10)}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast('Đã tải xuống file kết quả CSV!');
+        }
+
+        function resetAllData() {
+            winners = [];
+            saveToLocalStorage();
+            updateCounts();
+            updatePrizeDisplay();
+            renderWinnersList();
+            updateTicker();
+            document.getElementById('displayCode').textContent = `SẴN SÀNG TỎA SÁNG (${participants.length} NHÂN VIÊN)`;
+            document.getElementById('displayName').textContent = 'LUCKY DRAW';
+            document.getElementById('displayDept').textContent = 'Tự động chốt kết quả sau 3 giây quay';
+            if (spinMode === 'all') {
+                const { remaining } = getCurrentPrizeStats();
+                renderEmptyBatchCards(Math.max(1, remaining));
+            }
+            showToast('Đã làm mới toàn bộ lịch sử trúng giải!');
+        }
+
+        // =========================================================================
+        // 5. TIỆN ÍCH UI & LOCAL STORAGE
+        // =========================================================================
+        function saveToLocalStorage() {
+            localStorage.setItem('yep_participants_raw', document.getElementById('participantsInput').value);
+            localStorage.setItem('yep_winners', JSON.stringify(winners));
+            localStorage.setItem('yep_prizes', JSON.stringify(prizes));
+        }
+
+        function loadFromLocalStorage() {
+            const savedRaw = localStorage.getItem('yep_participants_raw');
+            const savedWinners = localStorage.getItem('yep_winners');
+            const savedPrizes = localStorage.getItem('yep_prizes');
+
+            if (savedRaw) {
+                document.getElementById('participantsInput').value = savedRaw;
+                participants = parseParticipants(savedRaw);
+            } else {
+                const default190 = generate190SampleEmployees();
+                document.getElementById('participantsInput').value = default190;
+                participants = parseParticipants(default190);
+            }
+
+            if (savedWinners) winners = JSON.parse(savedWinners);
+            if (savedPrizes) prizes = JSON.parse(savedPrizes);
+            updateTicker();
+        }
+
+        function toggleDrawer(id) {
+            const drawer = document.getElementById(id);
+            if (drawer.classList.contains('hidden')) {
+                drawer.classList.remove('hidden');
+                drawer.classList.add('flex');
+            } else {
+                drawer.classList.add('hidden');
+                drawer.classList.remove('flex');
+            }
+        }
+
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(() => {});
+            } else {
+                if (document.exitFullscreen) document.exitFullscreen();
+            }
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.remove('opacity-0', 'translate-y-2');
+            toast.classList.add('opacity-100', 'translate-y-0');
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                toast.classList.remove('opacity-100', 'translate-y-0');
+            }, 3000);
+        }
+
+        // Khởi tạo ứng dụng khi tải trang
+        window.onload = function() {
+            loadFromLocalStorage();
+            renderPrizeSelector();
+            renderPrizeConfigInputs();
+            renderWinnersList();
+            updateCounts();
+            if (typeof lucide !== 'undefined') {
+                lucide.createIcons();
+            }
+        };
+    </script>
+</body>
+</html>
